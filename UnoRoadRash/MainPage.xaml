@@ -1,0 +1,263 @@
+﻿<Page x:Class="UnoRoadRash.MainPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:render="using:UnoRoadRash.Rendering"
+      IsTabStop="True"
+      Background="{StaticResource AsphaltBrush}">
+
+  <Grid>
+    <!-- The road itself: drawn every frame with Skia. -->
+    <render:RoadCanvas x:Name="Road" />
+
+    <!-- ───────────── In-race HUD ───────────── -->
+    <Grid Visibility="{x:Bind ViewModel.IsHudVisible, Mode=OneWay}" Padding="24">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+
+      <!-- Place -->
+      <Border Style="{StaticResource HudPanelStyle}" VerticalAlignment="Top">
+        <StackPanel Spacing="0">
+          <TextBlock x:Uid="Hud.PlaceLabel" Text="PLACE" Style="{StaticResource RashLabelTextStyle}" />
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <TextBlock Style="{StaticResource RashDisplayTextStyle}" Foreground="{StaticResource SignYellowBrush}">
+              <Run Text="{x:Bind ViewModel.Place, Mode=OneWay}" /><Run Text="{x:Bind ViewModel.PlaceSuffix, Mode=OneWay}" FontSize="28" />
+            </TextBlock>
+            <TextBlock Text="{x:Bind ViewModel.RacerCount, Mode=OneWay}"
+                       Style="{StaticResource RashHeadlineTextStyle}"
+                       Foreground="{StaticResource DustBrush}"
+                       VerticalAlignment="Bottom"
+                       Margin="0,0,0,8" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Track progress -->
+      <StackPanel Grid.Column="1" MaxWidth="520" Margin="24,8" VerticalAlignment="Top" Spacing="4">
+        <Grid>
+          <TextBlock x:Uid="Hud.StartLabel" Text="START" Style="{StaticResource RashLabelTextStyle}" Foreground="{StaticResource ChalkBrush}" />
+          <TextBlock x:Uid="Hud.TrackLabel" Text="PACIFIC COAST HWY" Style="{StaticResource RashLabelTextStyle}" Foreground="{StaticResource ChalkBrush}" HorizontalAlignment="Center" />
+          <TextBlock x:Uid="Hud.FinishLabel" Text="FINISH" Style="{StaticResource RashLabelTextStyle}" Foreground="{StaticResource ChalkBrush}" HorizontalAlignment="Right" />
+        </Grid>
+        <ProgressBar Style="{StaticResource HealthBarStyle}"
+                     Foreground="{StaticResource ProgressBrush}"
+                     Value="{x:Bind ViewModel.Progress, Mode=OneWay}"
+                     AutomationProperties.Name="Race progress" />
+      </StackPanel>
+
+      <!-- Time + Stop -->
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Top">
+        <Border Style="{StaticResource HudPanelStyle}">
+          <StackPanel>
+            <TextBlock x:Uid="Hud.TimeLabel" Text="TIME" Style="{StaticResource RashLabelTextStyle}" />
+            <TextBlock Text="{x:Bind ViewModel.RaceTime, Mode=OneWay}" Style="{StaticResource RashHeadlineTextStyle}" MinWidth="110" />
+          </StackPanel>
+        </Border>
+        <Button x:Uid="Hud.StopButton"
+                Content="■ STOP"
+                Style="{StaticResource RashStopButtonStyle}"
+                VerticalAlignment="Top"
+                Command="{x:Bind ViewModel.StopRaceCommand}"
+                AutomationProperties.Name="Stop race" />
+      </StackPanel>
+
+      <!-- Countdown + event callouts -->
+      <Grid Grid.Row="1" Grid.ColumnSpan="3" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,48,0,0">
+        <Grid Visibility="{x:Bind ViewModel.IsCountingDown, Mode=OneWay}">
+          <TextBlock Text="{x:Bind ViewModel.Countdown, Mode=OneWay}" Style="{StaticResource RashCountdownTextStyle}" Foreground="{StaticResource AsphaltBrush}" Margin="6,6,0,0" />
+          <TextBlock Text="{x:Bind ViewModel.Countdown, Mode=OneWay}" Style="{StaticResource RashCountdownTextStyle}" />
+        </Grid>
+        <Grid Visibility="{x:Bind ViewModel.HasMessage, Mode=OneWay}">
+          <TextBlock Text="{x:Bind ViewModel.Message, Mode=OneWay}" Style="{StaticResource RashDisplayTextStyle}" Foreground="{StaticResource AsphaltBrush}" Margin="4,4,0,0" />
+          <TextBlock Text="{x:Bind ViewModel.Message, Mode=OneWay}" Style="{StaticResource RashDisplayTextStyle}" Foreground="{StaticResource SignYellowBrush}" />
+        </Grid>
+      </Grid>
+
+      <!-- Speed + health -->
+      <Border Grid.Row="2" Style="{StaticResource HudPanelStyle}" VerticalAlignment="Bottom" MinWidth="220">
+        <StackPanel Spacing="4">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="{x:Bind ViewModel.Speed, Mode=OneWay}" Style="{StaticResource RashDisplayTextStyle}" MinWidth="96" TextAlignment="Right" />
+            <TextBlock x:Uid="Hud.MphLabel" Text="MPH" Style="{StaticResource RashLabelTextStyle}" VerticalAlignment="Bottom" Margin="0,0,0,12" />
+          </StackPanel>
+          <TextBlock x:Uid="Hud.HealthLabel" Text="YOUR HEALTH" Style="{StaticResource RashLabelTextStyle}" />
+          <ProgressBar Style="{StaticResource HealthBarStyle}"
+                       Value="{x:Bind ViewModel.Health, Mode=OneWay}"
+                       AutomationProperties.Name="Your health" />
+        </StackPanel>
+      </Border>
+
+      <!-- Nearest rival + knockouts -->
+      <StackPanel Grid.Row="2" Grid.Column="2" Spacing="8" VerticalAlignment="Bottom">
+        <Border Style="{StaticResource HudPanelStyle}" MinWidth="220"
+                Visibility="{x:Bind ViewModel.HasRival, Mode=OneWay}">
+          <StackPanel Spacing="4">
+            <TextBlock x:Uid="Hud.RivalLabel" Text="NEAREST RIVAL" Style="{StaticResource RashLabelTextStyle}" />
+            <TextBlock Text="{x:Bind ViewModel.RivalName, Mode=OneWay}" Style="{StaticResource RashHeadlineTextStyle}" />
+            <ProgressBar Style="{StaticResource HealthBarStyle}"
+                         Foreground="{StaticResource RashRedHotBrush}"
+                         Value="{x:Bind ViewModel.RivalHealth, Mode=OneWay}"
+                         AutomationProperties.Name="Rival health" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource HudPanelStyle}">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock x:Uid="Hud.KnockoutsLabel" Text="KNOCKDOWNS" Style="{StaticResource RashLabelTextStyle}" VerticalAlignment="Center" />
+            <TextBlock Text="{x:Bind ViewModel.Knockouts, Mode=OneWay}" Style="{StaticResource RashHeadlineTextStyle}" Foreground="{StaticResource SignYellowBrush}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Grid>
+
+    <!-- ───────────── Pause ───────────── -->
+    <Grid Background="{StaticResource ScrimBrush}" Visibility="{x:Bind ViewModel.IsPauseVisible, Mode=OneWay}">
+      <Border Background="{StaticResource AsphaltBrush}"
+              BorderBrush="{StaticResource SignYellowBrush}"
+              BorderThickness="0,6,0,0"
+              CornerRadius="8"
+              Padding="48,32"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              Translation="0,0,32">
+        <Border.Shadow>
+          <ThemeShadow />
+        </Border.Shadow>
+        <StackPanel Spacing="16">
+          <TextBlock x:Uid="Pause.Title" Text="PAUSED" Style="{StaticResource RashDisplayTextStyle}" HorizontalAlignment="Center" />
+          <Button x:Uid="Pause.ResumeButton" Content="RESUME" Style="{StaticResource RashButtonStyle}"
+                  Command="{x:Bind ViewModel.ResumeCommand}" AutomationProperties.Name="Resume race" />
+          <Button x:Uid="Pause.StopButton" Content="STOP RACE" Style="{StaticResource RashSecondaryButtonStyle}"
+                  Command="{x:Bind ViewModel.StopRaceCommand}" AutomationProperties.Name="Stop race" />
+          <TextBlock x:Uid="Pause.Hint" Text="ESC resume  ·  Q quit to menu" Style="{StaticResource RashLabelTextStyle}" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- ───────────── Main menu ───────────── -->
+    <Grid Visibility="{x:Bind ViewModel.IsMenuVisible, Mode=OneWay}">
+      <Grid.Background>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+          <GradientStop Color="{StaticResource AsphaltColor}" Offset="0" />
+          <GradientStop Color="{StaticResource AsphaltSoftColor}" Offset="0.45" />
+          <GradientStop Color="Transparent" Offset="0.8" />
+        </LinearGradientBrush>
+      </Grid.Background>
+
+      <StackPanel MaxWidth="560" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="64,32" Spacing="24">
+        <StackPanel Spacing="0">
+          <TextBlock x:Uid="Menu.Kicker" Text="UNO PLATFORM PRESENTS" Style="{StaticResource RashLabelTextStyle}" Foreground="{StaticResource SignYellowBrush}" />
+          <TextBlock x:Uid="Menu.Title" Text="ROAD RASH" Style="{StaticResource RashTitleTextStyle}" />
+          <TextBlock x:Uid="Menu.Subtitle" Text="PACIFIC COAST · 8 RIDERS · NO RULES" Style="{StaticResource RashHeadlineTextStyle}" FontSize="22" />
+        </StackPanel>
+
+        <TextBlock x:Uid="Menu.Blurb"
+                   Style="{StaticResource RashBodyTextStyle}"
+                   Text="One minute of coastal highway. Seven rivals who would rather see you in the ditch. Steer, brake, and boot anyone who rides too close." />
+
+        <!-- Controls legend -->
+        <Border Background="{StaticResource AsphaltSoftBrush}" CornerRadius="6" Padding="20,16">
+          <Grid ColumnSpacing="16" RowSpacing="12">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+            </Grid.RowDefinitions>
+
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <Border Style="{StaticResource KeyCapStyle}"><TextBlock Text="←" Style="{StaticResource KeyCapTextStyle}" /></Border>
+              <Border Style="{StaticResource KeyCapStyle}"><TextBlock Text="→" Style="{StaticResource KeyCapTextStyle}" /></Border>
+            </StackPanel>
+            <TextBlock x:Uid="Menu.SteerHelp" Grid.Column="1" Text="Steer (throttle is automatic)" Style="{StaticResource RashBodyTextStyle}" VerticalAlignment="Center" />
+
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4">
+              <Border Style="{StaticResource KeyCapStyle}"><TextBlock Text="Z" Style="{StaticResource KeyCapTextStyle}" /></Border>
+              <Border Style="{StaticResource KeyCapStyle}"><TextBlock Text="X" Style="{StaticResource KeyCapTextStyle}" /></Border>
+            </StackPanel>
+            <TextBlock x:Uid="Menu.KickHelp" Grid.Row="1" Grid.Column="1" Text="Kick left / kick right" Style="{StaticResource RashBodyTextStyle}" VerticalAlignment="Center" />
+
+            <Border Grid.Row="2" Style="{StaticResource KeyCapStyle}" HorizontalAlignment="Left"><TextBlock Text="↓" Style="{StaticResource KeyCapTextStyle}" /></Border>
+            <TextBlock x:Uid="Menu.BrakeHelp" Grid.Row="2" Grid.Column="1" Text="Brake" Style="{StaticResource RashBodyTextStyle}" VerticalAlignment="Center" />
+
+            <Border Grid.Row="3" Style="{StaticResource KeyCapStyle}" HorizontalAlignment="Left"><TextBlock Text="ESC" Style="{StaticResource KeyCapTextStyle}" /></Border>
+            <TextBlock x:Uid="Menu.PauseHelp" Grid.Row="3" Grid.Column="1" Text="Pause / stop the race" Style="{StaticResource RashBodyTextStyle}" VerticalAlignment="Center" />
+
+            <Border Grid.Row="4" Style="{StaticResource KeyCapStyle}" HorizontalAlignment="Left"><TextBlock Text="ENTER" Style="{StaticResource KeyCapTextStyle}" /></Border>
+            <TextBlock x:Uid="Menu.StartHelp" Grid.Row="4" Grid.Column="1" Text="Start race" Style="{StaticResource RashBodyTextStyle}" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+
+        <Button x:Uid="Menu.StartButton"
+                Content="START RACE"
+                Style="{StaticResource RashButtonStyle}"
+                HorizontalAlignment="Left"
+                Translation="0,0,16"
+                Command="{x:Bind ViewModel.StartRaceCommand}"
+                AutomationProperties.Name="Start race">
+          <Button.Shadow>
+            <ThemeShadow />
+          </Button.Shadow>
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <!-- ───────────── Results ───────────── -->
+    <Grid Background="{StaticResource ScrimBrush}" Visibility="{x:Bind ViewModel.IsResultsVisible, Mode=OneWay}">
+      <Border Background="{StaticResource AsphaltBrush}"
+              BorderBrush="{StaticResource RashRedBrush}"
+              BorderThickness="0,6,0,0"
+              CornerRadius="8"
+              Padding="48,32"
+              MaxWidth="520"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              Translation="0,0,32">
+        <Border.Shadow>
+          <ThemeShadow />
+        </Border.Shadow>
+        <StackPanel Spacing="20">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{x:Bind ViewModel.ResultTitle, Mode=OneWay}" Style="{StaticResource RashLabelTextStyle}" Foreground="{StaticResource SignYellowBrush}" HorizontalAlignment="Center" />
+            <TextBlock Text="{x:Bind ViewModel.ResultPlace, Mode=OneWay}" Style="{StaticResource RashDisplayTextStyle}" HorizontalAlignment="Center" />
+          </StackPanel>
+
+          <Grid ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition />
+              <ColumnDefinition />
+            </Grid.ColumnDefinitions>
+            <Border Style="{StaticResource HudPanelStyle}">
+              <StackPanel>
+                <TextBlock x:Uid="Results.TimeLabel" Text="RACE TIME" Style="{StaticResource RashLabelTextStyle}" />
+                <TextBlock Text="{x:Bind ViewModel.ResultTime, Mode=OneWay}" Style="{StaticResource RashHeadlineTextStyle}" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Style="{StaticResource HudPanelStyle}">
+              <StackPanel>
+                <TextBlock x:Uid="Results.KnockoutsLabel" Text="KNOCKDOWNS" Style="{StaticResource RashLabelTextStyle}" />
+                <TextBlock Text="{x:Bind ViewModel.ResultKnockouts, Mode=OneWay}" Style="{StaticResource RashHeadlineTextStyle}" />
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <TextBlock Text="{x:Bind ViewModel.ResultFlavor, Mode=OneWay}" Style="{StaticResource RashBodyTextStyle}" TextAlignment="Center" />
+
+          <StackPanel Spacing="12">
+            <Button x:Uid="Results.AgainButton" Content="RACE AGAIN" Style="{StaticResource RashButtonStyle}"
+                    Command="{x:Bind ViewModel.StartRaceCommand}" AutomationProperties.Name="Race again" />
+            <Button x:Uid="Results.MenuButton" Content="MAIN MENU" Style="{StaticResource RashSecondaryButtonStyle}"
+                    Command="{x:Bind ViewModel.StopRaceCommand}" AutomationProperties.Name="Main menu" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</Page>
